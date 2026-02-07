@@ -72,6 +72,12 @@ where
     'mm: 'enc;
 
 impl<U: PixelType> MultiFrames<'_, '_, '_, U> {
+    /// Update the header used for encoding newer frames
+    pub fn set_frame_header(self, frame_header: jpegxl_sys::metadata::codestream_header::JxlFrameHeader) -> Result<Self, EncodeError> {
+        self.0.set_frame_header(frame_header)?;
+        Ok(self)
+    }
+
     /// Add a frame to the encoder
     /// # Errors
     /// Return [`EncodeError`] if the internal encoder fails to add a frame

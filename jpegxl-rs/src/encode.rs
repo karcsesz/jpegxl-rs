@@ -35,7 +35,7 @@ pub use metadata::*;
 
 mod frame;
 pub use frame::*;
-
+use jpegxl_sys::common::types::JxlBool;
 // MARK: Utility types
 
 /// Encoder result
@@ -125,6 +125,7 @@ pub struct JxlEncoder<'prl, 'mm> {
     /// Set memory manager
     #[allow(dead_code)]
     memory_manager: Option<&'mm dyn MemoryManager>,
+    pub animation_header: Option<jpegxl_sys::metadata::codestream_header::JxlAnimationHeader>,
 }
 
 #[bon]
@@ -143,6 +144,7 @@ impl<'prl, 'mm> JxlEncoder<'prl, 'mm> {
         #[builder(default)] use_container: bool,
         #[builder(default)] uses_original_profile: bool,
         #[builder(default)] decoding_speed: i64,
+        animation_header: Option<jpegxl_sys::metadata::codestream_header::JxlAnimationHeader>,
         init_buffer_size: Option<usize>,
         color_encoding: Option<ColorEncoding>,
         parallel_runner: Option<&'prl dyn ParallelRunner>,
@@ -171,6 +173,7 @@ impl<'prl, 'mm> JxlEncoder<'prl, 'mm> {
             use_container,
             uses_original_profile,
             decoding_speed,
+            animation_header,
             init_buffer_size: init_buffer_size.map_or(512 * 1024, |v| if v < 32 { 32 } else { v }),
             color_encoding,
             parallel_runner,
@@ -295,6 +298,11 @@ impl JxlEncoder<'_, '_> {
             basic_info.num_color_channels = 1;
         }
 
+        if let Some(animation) = &self.animation_header {
+            basic_info.have_animation = JxlBool::True;
+            basic_info.animation = animation.clone();
+        }
+
         if let Some(pr) = self.parallel_runner {
             pr.callback_basic_info(&basic_info);
         }
@@ -308,6 +316,12 @@ impl JxlEncoder<'_, '_> {
         }
 
         Ok(())
+    }
+
+    fn set_frame_header(&self, header: jpegxl_sys::metadata::codestream_header::JxlFrameHeader) -> Result<(), EncodeError> {
+        self.check_enc_status(unsafe {
+            JxlEncoderSetFrameHeader(self.options_ptr, &header)
+        })
     }
 
     // Add a frame

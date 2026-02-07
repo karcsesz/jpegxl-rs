@@ -40,3 +40,4 @@ pub use errors::{DecodeError, EncodeError};
 
 pub use parallel::resizable_runner::ResizableRunner;
 pub use parallel::threads_runner::ThreadsRunner;
+pub use jpegxl_sys;
